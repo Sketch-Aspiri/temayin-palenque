@@ -124,7 +124,7 @@ public class TemayinControl : MonoBehaviour
         }
 
         // limites del mundo a pie
-        if (!EnTren && (Mathf.Abs(pos.x) > Geo.LIMITE || Mathf.Abs(pos.z) > Geo.LIMITE))
+        if (!EnTren && pos.x < 1000f && (Mathf.Abs(pos.x) > Geo.LIMITE || Mathf.Abs(pos.z) > Geo.LIMITE))
         {
             pos.x = Mathf.Clamp(pos.x, -Geo.LIMITE, Geo.LIMITE); pos.z = Mathf.Clamp(pos.z, -Geo.LIMITE, Geo.LIMITE);
             transform.position = pos; Physics.SyncTransforms();

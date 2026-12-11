@@ -122,7 +122,7 @@ public class Capitulo1 : MonoBehaviour
     void FijarLuz(L l) { meta = l; actual = l; AplicarLuz(l); }
 
     // ---------------- datos del codice ----------------
-    static readonly (string clave, string titulo, string texto)[] FICHAS = {
+    public static readonly (string clave, string titulo, string texto)[] FICHAS = {
         ("palenque", "Palenque", "Palenque es Patrimonio Mundial. Sus habitantes antiguos la llamaron Lakamha', «lugar de las grandes aguas»."),
         ("baalam", "Báalam", "Palabra maya: báalam significa jaguar. Temayin es un joven báalam."),
         ("fauna", "Tucanes, saraguatos y jaguares", "El Parque Nacional de Palenque resguarda tucanes, saraguatos y jaguares, además de muchas aves y mamíferos del monte."),
@@ -150,7 +150,7 @@ public class Capitulo1 : MonoBehaviour
 
     public void Empezar(Paso p, bool nuevo)
     {
-        Yo = this; Activo = true;
+        Yo = this; Activo = true; ui.Cabecera("CAPÍTULO 1  ·  LA NOCHE SIN ESTRELLAS");
         if (!iniciado) Preparar();
         Restaurar(p);
         if (nuevo)
@@ -435,6 +435,7 @@ public class Capitulo1 : MonoBehaviour
         if (tarjetaFinal)
         {
             if (Input.GetKeyDown(KeyCode.M)) { Cerrar(); interfaz.IrAlMenu(); }
+            else if (Input.GetKeyDown(KeyCode.L)) { alCerrarTarjeta = () => { Salir(true); interfaz.SeguirLibre(); }; Cerrar(); }
             else if (Pulsado) { Cerrar(); }
             return;
         }
@@ -876,7 +877,7 @@ public class Capitulo1 : MonoBehaviour
                 int min = (int)(tiempo / 60f), seg = (int)tiempo % 60;
                 Tarjeta("CAPÍTULO 1 COMPLETADO", "LA NOCHE SIN ESTRELLAS",
                     $"Sello Imix  ·  1 de 20 cuentas de jade\nTiempo: {min:00}:{seg:00}     Semillas perdidas: {semillasPerdidas}\nPreguntas a la primera: {preguntasBien} de {preguntasTotal}     Fichas del Códice: {fichas.Count}\n\nPróxima estación: Boca del Cerro.  Capítulo 2: «El gigante del cañón».",
-                    () => { Salir(true); interfaz.SeguirLibre(); }, "ENTER  seguir explorando Palenque      M  menú principal", true);
+                    () => { Salir(true); interfaz.IrACapitulo2(); }, "ENTER  seguir al Capítulo 2      L  explorar Palenque      M  menú principal", true);
             });
     }
 

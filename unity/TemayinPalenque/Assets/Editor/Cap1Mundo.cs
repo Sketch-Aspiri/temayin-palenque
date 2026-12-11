@@ -9,7 +9,7 @@ public static class Cap1Mundo
     const string CARP = "Assets/Cap1/Modelos/";
     static readonly Color IRIS = new Color(0.05f, 0.02f, 0.008f);
 
-    static Dictionary<string, (Color c, float suave, float metal, string tex)> Tabla(string p, params (string n, Color c, float s, float m)[] f)
+    internal static Dictionary<string, (Color c, float suave, float metal, string tex)> Tabla(string p, params (string n, Color c, float s, float m)[] f)
     {
         var d = new Dictionary<string, (Color, float, float, string)>();
         foreach (var x in f) d[x.n] = (x.c, x.s, x.m, null);
@@ -18,9 +18,9 @@ public static class Cap1Mundo
         d[p + "_Brillo"] = (Color.white, 0.9f, 0f, null);
         return d;
     }
-    static Color C(float r, float g, float b) => new Color(r, g, b);
+    internal static Color C(float r, float g, float b) => new Color(r, g, b);
     // aspereza de Blender -> suavidad de Unity
-    static float S(float rough) => 1f - rough;
+    internal static float S(float rough) => 1f - rough;
     static readonly Color PIEL = new Color(0.46f, 0.21f, 0.10f);
 
     static GameObject Modelo(string archivo, string nombre, Transform padre, Dictionary<string, (Color c, float suave, float metal, string tex)> tabla, float escala)
@@ -69,6 +69,7 @@ public static class Cap1Mundo
         c.matPiedra = Texturas.Lit("Cap1Piedra", Texturas.C("#8a8470"), null, 0.1f);
         c.ui = ui.gameObject.AddComponent<Cap1UI>();
         ui.capitulo = c;
+        Cap2Mundo.Construir_(ui, j, cam, c);
         return c;
     }
 }

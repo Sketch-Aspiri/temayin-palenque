@@ -23,6 +23,8 @@ public class Cap1UI : MonoBehaviour
     RectTransform saludBarra, flecha, franjaArriba, franjaAbajo;
     readonly List<(RectTransform rt, Image fondo, Text letra)> opciones = new();
     float notaHasta;
+    Text titCap;
+    public void Cabecera(string s) { if (titCap) titCap.text = s; }
 
     public int OpcionElegida { get; set; }
 
@@ -66,7 +68,7 @@ public class Cap1UI : MonoBehaviour
         gHud = Grupo("Marcador");
         var p = Caja(gHud.transform, "Objetivo", new Vector2(0, 1), new Vector2(0, 1), new Vector2(44, -40), new Vector2(560, 214));
         var tit = Linea(p, "Capitulo", new Vector2(26, -14), new Vector2(520, 28), EstiloMaya.Titulo, 19, EstiloMaya.Oro);
-        tit.text = "CAPÍTULO 1  ·  LA NOCHE SIN ESTRELLAS";
+        titCap = tit; tit.text = "CAPÍTULO 1  ·  LA NOCHE SIN ESTRELLAS";
         objetivo = Linea(p, "Objetivo", new Vector2(26, -46), new Vector2(510, 70), EstiloMaya.Texto, 26, EstiloMaya.Piedra);
         var s = Linea(p, "Semillas", new Vector2(26, -126), new Vector2(120, 30), EstiloMaya.Interfaz, 17, EstiloMaya.PiedraTenue, TextAnchor.MiddleLeft);
         s.text = "SEMILLAS";

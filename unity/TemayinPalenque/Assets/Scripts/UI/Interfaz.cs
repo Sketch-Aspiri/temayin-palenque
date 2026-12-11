@@ -18,6 +18,8 @@ public class Interfaz : MonoBehaviour
     public Tren tren;
     public Cinematica cinematica;
     public Capitulo1 capitulo;
+    public Capitulo2 capitulo2;
+    bool CapOcupado => enCapitulo && ((capitulo != null && capitulo.Activo && capitulo.Ocupado) || (capitulo2 != null && capitulo2.Activo && capitulo2.Ocupado));
     bool enCapitulo;
     RectTransform columnaCap;
 
@@ -253,9 +255,11 @@ public class Interfaz : MonoBehaviour
         PantallaCarga.Logo(logo, 132, 28);
         gLogo = logo.gameObject.AddComponent<CanvasGroup>();
         columnaTitulo = EstiloMaya.Colocar(EstiloMaya.Nodo("Menu", t), new Vector2(0, 1), new Vector2(0, 1), new Vector2(96, -470), new Vector2(520, 460));
-        bool hay = Capitulo1.HayAvance;
+        bool hay = Capitulo1.HayAvance || Capitulo2.HayAvance;
+        bool cap2 = PlayerPrefs.GetInt(Capitulo1.PREF, -1) >= (int)Capitulo1.Paso.Fin || PlayerPrefs.HasKey(Capitulo2.PREF);
         var botones = new List<BotonMaya>();
         botones.Add(Boton(columnaTitulo, "CAPÍTULO 1", 470, () => { Capitulo1.Borrar(); IniciarIntro(true, Capitulo1.Paso.Despertar, true); }));
+        if (cap2) botones.Add(Boton(columnaTitulo, "CAPÍTULO 2", 470, () => { Capitulo2.Borrar(); IniciarCapitulo2(Capitulo2.Paso.Llegada, true); }));
         if (hay) botones.Add(Boton(columnaTitulo, "CONTINUAR", 470, () => IniciarCapituloGuardado()));
         botones.Add(Boton(columnaTitulo, "RECORRIDO LIBRE", 470, () => IniciarIntro(true)));
         botones.Add(Boton(columnaTitulo, "CONTROLES", 470, null));
@@ -466,6 +470,7 @@ public class Interfaz : MonoBehaviour
         Mostrar(gTitulo, false); Mostrar(gNav, false); Mostrar(gHud, false);
         CerrarPagina();
         EventSystem.current?.SetSelectedGameObject(null);
+        if (Capitulo2.HayAvance) { StartCoroutine(Cap2C((Capitulo2.Paso)PlayerPrefs.GetInt(Capitulo2.PREF), false)); return; }
         alTerminarCap = (Capitulo1.Paso)Mathf.Min(PlayerPrefs.GetInt(Capitulo1.PREF), (int)Capitulo1.Paso.Chuy); capNuevo = false;
         StartCoroutine(ContinuarC());
     }
@@ -475,6 +480,33 @@ public class Interfaz : MonoBehaviour
         yield return Fundir(0f, 1f, 0.6f);
         TerminaIntro();
         yield return Fundir(1f, 0f, 0.8f);
+    }
+
+    /// <summary>Desde el menu o el final del capitulo 1: viaja en tren a Boca del Cerro.</summary>
+    public void IrACapitulo2() => IniciarCapitulo2(Capitulo2.Paso.Llegada, true);
+
+    void IniciarCapitulo2(Capitulo2.Paso p, bool nuevo)
+    {
+        modo = Modo.Intro; Juego.Bloqueado = true;
+        Mostrar(gTitulo, false); Mostrar(gNav, false); Mostrar(gHud, false);
+        CerrarPagina();
+        EventSystem.current?.SetSelectedGameObject(null);
+        StartCoroutine(Cap2C(p, nuevo));
+    }
+
+    IEnumerator Cap2C(Capitulo2.Paso p, bool nuevo)
+    {
+        yield return Fundir(0f, 1f, 0.8f);
+        if (modo != Modo.Juego) { enCapitulo = true; EmpezarJuego(true); }
+        enCapitulo = true; PrepararHudCapitulo();
+        capitulo2.Empezar(p, nuevo);
+        yield return Fundir(1f, 0f, 1.0f);
+    }
+
+    /// <summary>Prueba automatica: arranca el capitulo 2 sin pasar por el titulo.</summary>
+    public void EmpezarCapitulo2(Capitulo2.Paso p, bool nuevo)
+    {
+        enCapitulo = true; EmpezarJuego(false); PrepararHudCapitulo(); capitulo2.Empezar(p, nuevo);
     }
 
     void PrepararHudCapitulo()
@@ -732,7 +764,7 @@ public class Interfaz : MonoBehaviour
                 break;
             case Modo.Juego:
                 if (Juego.EnPrueba) break;
-                if (enCapitulo && capitulo.Activo && capitulo.Ocupado) { tiempoJuego += Time.deltaTime; break; }
+                if (CapOcupado) { tiempoJuego += Time.deltaTime; break; }
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) { Pausar(); break; }
                 tiempoJuego += Time.deltaTime;
                 break;
@@ -809,14 +841,14 @@ public class Interfaz : MonoBehaviour
             {
                 zonaMostrada[z] = Time.unscaledTime;
                 var (t, s) = NombreZona(z);
-                if (banners.Count < 2 && !(enCapitulo && capitulo.Ocupado)) Anunciar(t, s, false);
+                if (banners.Count < 2 && !CapOcupado && jugador.transform.position.x < 1000f) Anunciar(t, s, false);
             }
         }
     }
 
     void OnApplicationFocus(bool foco)
     {
-        if (!foco && modo == Modo.Juego && !Juego.EnPrueba && !(enCapitulo && capitulo.Activo && capitulo.Ocupado)) Pausar();
+        if (!foco && modo == Modo.Juego && !Juego.EnPrueba && !CapOcupado) Pausar();
     }
 
     void OnDestroy()
