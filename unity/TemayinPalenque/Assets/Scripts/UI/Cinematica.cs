@@ -18,7 +18,8 @@ public class Cinematica : MonoBehaviour
     public CamaraJugador camara;
     public Light sol;
     public Volume posproceso;
-    public Material matSombra, matOjo, matJade, matNicte, matParticula;
+    public Material matSombra, matOjo, matJade, matParticula;
+    public GameObject modeloNicte;        // la princesa (inactiva en la escena; la prepara Construir)
 
     public const float DURACION = 76f;
     public bool Activa { get; private set; }
@@ -269,17 +270,11 @@ public class Cinematica : MonoBehaviour
         cima = new Vector3(0f, 9f, -18.2f);
         if (Physics.Raycast(new Vector3(0f, 40f, -18.2f), Vector3.down, out var h, 60f, MASCARA, QueryTriggerInteraction.Ignore)) cima = h.point;
 
-        // Nicte: silueta luminosa de jade con su collar de veinte cuentas
+        // Nicte: el modelo de la princesa; su collar son las veinte cuentas de abajo
         nicte = new GameObject("Nicte").transform; nicte.SetParent(utileria, false);
-        Pieza(PrimitiveType.Cylinder, nicte, matNicte, new Vector3(0, 0.42f, 0), new Vector3(0.62f, 0.42f, 0.62f));
-        Pieza(PrimitiveType.Capsule, nicte, matNicte, new Vector3(0, 1.05f, 0), new Vector3(0.36f, 0.36f, 0.3f));
-        Pieza(PrimitiveType.Sphere, nicte, matNicte, new Vector3(0, 1.56f, 0), Vector3.one * 0.3f);
-        Pieza(PrimitiveType.Capsule, nicte, matNicte, new Vector3(0, 1.3f, -0.1f), new Vector3(0.28f, 0.42f, 0.12f));
-        Pieza(PrimitiveType.Cylinder, nicte, matJade, new Vector3(0, 1.73f, 0), new Vector3(0.38f, 0.02f, 0.38f));
-        for (int i = -2; i <= 2; i++)
-            Pieza(PrimitiveType.Cube, nicte, matJade, new Vector3(i * 0.07f, 1.95f, -0.02f), new Vector3(0.05f, 0.38f, 0.02f), new Vector3(0, 0, -i * 14f));
-        var ln = new GameObject("Luz de Nicte").AddComponent<Light>(); ln.transform.SetParent(nicte, false); ln.transform.localPosition = new Vector3(0, 1.3f, 0.6f);
-        ln.type = LightType.Point; ln.color = EstiloMaya.JadeClaro; ln.range = 9f; ln.intensity = 0f; ln.shadows = LightShadows.None;
+        PrepararNicte(Instantiate(modeloNicte, nicte));
+        var ln = new GameObject("Luz de Nicte").AddComponent<Light>(); ln.transform.SetParent(nicte, false); ln.transform.localPosition = new Vector3(0, 1.5f, 1.3f);
+        ln.type = LightType.Point; ln.color = Color.Lerp(Color.white, EstiloMaya.JadeClaro, 0.6f); ln.range = 9f; ln.intensity = 0f; ln.shadows = LightShadows.None;
         luzNicte = ln;
         for (int i = 0; i < 20; i++)
         {
@@ -327,6 +322,40 @@ public class Cinematica : MonoBehaviour
         estrellas.Pause();
     }
 
+    // ---------------- la princesa ----------------
+    // huesos del modelo y su giro en reposo respecto al cuerpo
+    readonly Dictionary<string, (Transform hueso, Quaternion reposo)> huesos = new();
+    float ladoL = 1f;
+
+    void PrepararNicte(GameObject modelo)
+    {
+        modelo.SetActive(true);
+        var inv = Quaternion.Inverse(nicte.rotation);
+        foreach (var h in modelo.GetComponentsInChildren<Transform>()) huesos[h.name] = (h, inv * h.rotation);
+        if (huesos.TryGetValue("arm.L", out var b)) ladoL = Mathf.Sign(nicte.InverseTransformPoint(b.hueso.position).x);
+    }
+
+    void Girar_(string nombre, Quaternion giro)
+    {
+        if (huesos.TryGetValue(nombre, out var b)) b.hueso.rotation = nicte.rotation * giro * b.reposo;
+    }
+
+    /// <summary>Respira, mira, parpadea y, cuando se la llevan, levanta los brazos. Depende solo de t.</summary>
+    void AnimarNicte(float susto)
+    {
+        var tronco = Quaternion.Euler(Mathf.Sin(t * 1.7f) * 1.2f, 0f, 0f);
+        var cabeza = tronco * Quaternion.Euler(Mathf.Sin(t * 0.9f) * 2.5f - susto * 8f, Mathf.Sin(t * 0.5f) * 7f * (1f - susto), Mathf.Sin(t * 0.7f) * 3f);
+        Girar_("spine", tronco);
+        Girar_("head", cabeza);
+        float brazo = Mathf.Lerp(Mathf.Sin(t * 1.7f) * 3f, 95f + Mathf.Sin(t * 9f) * 14f, susto);
+        Girar_("arm.L", tronco * Quaternion.Euler(0f, 0f, ladoL * brazo));
+        Girar_("arm.R", tronco * Quaternion.Euler(0f, 0f, -ladoL * brazo));
+        Girar_("braid", tronco * Quaternion.Euler(Mathf.Sin(t * 1.3f) * 3f + susto * 28f, 0f, Mathf.Sin(t * 5f) * 8f * susto));
+        var parpado = susto < 0.5f && t % 3.7f < 0.15f ? Quaternion.Euler(180f, 0f, 0f) : Quaternion.identity;
+        Girar_("lid.L", cabeza * parpado);
+        Girar_("lid.R", cabeza * parpado);
+    }
+
     Vector3 CentroBuhos(float x, out float radio)
     {
         if (x < 36f) { radio = 9f; return cima + new Vector3(0, 9f, 0); }
@@ -347,7 +376,7 @@ public class Cinematica : MonoBehaviour
     Vector3 Collar(int i, Vector3 baseNicte)
     {
         float a = i / 20f * Mathf.PI * 2f;
-        return baseNicte + new Vector3(Mathf.Cos(a) * 0.19f, 1.36f - Mathf.Max(0f, Mathf.Sin(a)) * 0.08f, Mathf.Sin(a) * 0.17f);
+        return baseNicte + new Vector3(Mathf.Cos(a) * 0.18f, 0.87f - Mathf.Max(0f, Mathf.Sin(a)) * 0.09f, Mathf.Sin(a) * 0.17f);
     }
 
     void EvaluarUtileria()
@@ -361,7 +390,8 @@ public class Cinematica : MonoBehaviour
             nicte.position = PosNicte(t);
             nicte.localScale = Vector3.one * Mathf.Lerp(0.01f, 1f, ap);
             nicte.rotation = Quaternion.Euler(0, Mathf.Sin(t * 0.6f) * 8f, 0);
-            luzNicte.intensity = ap * (t < 41f ? 3.2f : Mathf.Lerp(3.2f, 0.6f, S(41f, 46f, t))) * (1f + Mathf.Sin(t * 3f) * 0.08f);
+            luzNicte.intensity = ap * (t < 41f ? 1.6f : Mathf.Lerp(1.6f, 3f, S(41f, 43f, t))) * (1f + Mathf.Sin(t * 3f) * 0.08f);
+            AnimarNicte(S(40.4f, 41.6f, t));
         }
 
         // collar: sigue a Nicte y se rompe en el segundo 41.5
@@ -376,7 +406,7 @@ public class Cinematica : MonoBehaviour
             if (t < ROMPE)
             {
                 c.position = Collar(i, nicte.position);
-                c.localScale = Vector3.one * 0.075f * nicte.localScale.x;
+                c.localScale = Vector3.one * 0.045f * nicte.localScale.x;
                 estelas[i].emitting = false;
             }
             else

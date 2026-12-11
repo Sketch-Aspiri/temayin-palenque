@@ -162,7 +162,7 @@ public static class Construir
             if (!hay) { b = r.bounds; hay = true; } else b.Encapsulate(r.bounds);
         }
         Debug.Log($"TEMAYIN bounds centro={b.center} tam={b.size}");
-        MaterialesTemayin(modelo);
+        Materiales(modelo, MAT_T, "Assets/Generado/Temayin");
         // apoya los pies en el piso
         modelo.transform.localPosition = new Vector3(0f, go.transform.position.y - b.min.y, 0f);
         var anim = modelo.GetComponent<Animator>() ?? modelo.AddComponent<Animator>();
@@ -205,9 +205,8 @@ public static class Construir
         ["Pupila"] = (new Color(0.01f, 0.008f, 0.006f), 0.9f, 0f, null),
     };
 
-    static void MaterialesTemayin(GameObject modelo)
+    static void Materiales(GameObject modelo, Dictionary<string, (Color c, float suave, float metal, string tex)> tabla, string CARP)
     {
-        const string CARP = "Assets/Generado/Temayin";
         if (AssetDatabase.IsValidFolder(CARP)) AssetDatabase.DeleteAsset(CARP);
         Carpetas.Asegurar(CARP);
         var hechos = new Dictionary<string, Material>();
@@ -220,7 +219,7 @@ public static class Construir
                 if (!hechos.TryGetValue(n, out var m))
                 {
                     m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = n };
-                    if (MAT_T.TryGetValue(n, out var d))
+                    if (tabla.TryGetValue(n, out var d))
                     {
                         m.SetColor("_BaseColor", d.c.gamma);
                         m.SetFloat("_Smoothness", d.suave); m.SetFloat("_Metallic", d.metal);
@@ -228,7 +227,7 @@ public static class Construir
                     }
                     else
                     {
-                        Debug.LogWarning("MATERIAL TEMAYIN sin tabla: " + n);
+                        Debug.LogWarning("MATERIAL sin tabla: " + n);
                         if (ms[i]) { m.SetColor("_BaseColor", ms[i].HasProperty("_BaseColor") ? ms[i].GetColor("_BaseColor") : Color.white); m.SetTexture("_BaseMap", ms[i].HasProperty("_BaseMap") ? ms[i].GetTexture("_BaseMap") : null); }
                     }
                     AssetDatabase.CreateAsset(m, $"{CARP}/{n}.mat");
@@ -238,7 +237,7 @@ public static class Construir
             }
             r.sharedMaterials = ms;
         }
-        Debug.Log("MATERIALES TEMAYIN: " + string.Join(", ", hechos.Keys));
+        Debug.Log("MATERIALES " + modelo.name + ": " + string.Join(", ", hechos.Keys));
     }
 
     static CamaraJugador Camara(TemayinControl j)
@@ -435,10 +434,46 @@ public static class Construir
         c.matSombra = Texturas.Lit("CineSombra", Texturas.C("#120c18"), null, 0.05f);
         c.matOjo = Texturas.Unlit("CineOjo", new Color(3.2f, 1.9f, 0.35f));
         c.matJade = Texturas.Unlit("CineJade", new Color(0.55f, 2.6f, 1.55f));
-        c.matNicte = Texturas.DosCaras(Texturas.Unlit("CineNicte", new Color(0.45f, 1.25f, 1.0f, 0.75f), null, true));
         c.matParticula = Mat.particula;
-        EditorUtility.SetDirty(c.matNicte);
+        c.modeloNicte = Nicte(ui.transform);
         ui.cinematica = c;
+    }
+
+    // colores de la princesa (lineales, los mismos de scripts/06_princesa.py)
+    const string FBX_NICTE = "Assets/Nicte/Nicte.fbx";
+    static readonly Dictionary<string, (Color c, float suave, float metal, string tex)> MAT_N = new()
+    {
+        ["N_Piel"] = (new Color(0.5f, 0.23f, 0.11f), 0.25f, 0f, null),
+        ["N_Pelo"] = (new Color(0.018f, 0.01f, 0.008f), 0.45f, 0f, null),
+        ["N_Huipil"] = (new Color(0.88f, 0.84f, 0.72f), 0.15f, 0f, null),
+        ["N_Jade"] = (new Color(0.03f, 0.4f, 0.24f), 0.7f, 0f, null),
+        ["N_Rojo"] = (new Color(0.48f, 0.035f, 0.045f), 0.25f, 0f, null),
+        ["N_Oro"] = (new Color(1f, 0.72f, 0.22f), 0.72f, 0.95f, null),
+        ["N_Ojo_blanco"] = (new Color(0.97f, 0.96f, 0.94f), 0.85f, 0f, null),
+        ["N_Iris"] = (new Color(0.11f, 0.04f, 0.012f), 0.85f, 0f, null),
+        ["N_Pupila"] = (new Color(0.01f, 0.008f, 0.006f), 0.9f, 0f, null),
+        ["N_Brillo"] = (new Color(1f, 1f, 1f), 0.9f, 0f, null),
+        ["N_Labios"] = (new Color(0.42f, 0.07f, 0.07f), 0.55f, 0f, null),
+        ["N_Rubor"] = (new Color(0.62f, 0.17f, 0.12f), 0.2f, 0f, null),
+        ["N_Petalo"] = (new Color(0.98f, 0.95f, 0.86f), 0.4f, 0f, null),
+        ["N_Polen"] = (new Color(0.98f, 0.62f, 0.03f), 0.4f, 0f, null),
+        ["N_Huarache"] = (new Color(0.2f, 0.085f, 0.025f), 0.25f, 0f, null),
+    };
+
+    /// <summary>La princesa Nicte, inactiva: la cinematica la copia cuando la necesita.</summary>
+    static GameObject Nicte(Transform padre)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FBX_NICTE);
+        if (prefab == null) throw new FileNotFoundException("Falta " + FBX_NICTE + " (scripts/06_princesa.py)");
+        var modelo = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        PrefabUtility.UnpackPrefabInstance(modelo, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+        modelo.name = "Nicte (modelo)";
+        modelo.transform.SetParent(padre, false);
+        modelo.transform.localScale = Vector3.one * 1.45f;
+        foreach (var r in modelo.GetComponentsInChildren<SkinnedMeshRenderer>()) r.updateWhenOffscreen = true;
+        Materiales(modelo, MAT_N, "Assets/Generado/Nicte");
+        modelo.SetActive(false);
+        return modelo;
     }
 
     /// <summary>Escena de arranque: solo la pantalla de carga, que luego abre Palenque.</summary>
