@@ -1,0 +1,18 @@
+# Unity: se regenera solo
+unity/TemayinPalenque/Library/
+unity/TemayinPalenque/Logs/
+unity/TemayinPalenque/Temp/
+unity/TemayinPalenque/obj/
+unity/TemayinPalenque/UserSettings/
+unity/TemayinPalenque/*.csproj
+unity/TemayinPalenque/*.slnx
+# Lo genera Construir.Todo
+unity/TemayinPalenque/Assets/Generado/
+unity/TemayinPalenque/Assets/Generado.meta
+# Compilados, renders, respaldos y dependencias
+unity/Build/
+salida/
+respaldo_*/
+node_modules/
+*.log
+*.blend1
