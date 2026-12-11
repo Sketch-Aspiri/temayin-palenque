@@ -604,7 +604,7 @@ public class Capitulo1 : MonoBehaviour
             Reproducir(new List<Toma> {
                 T("XOKNÁAY", "¡Los tres huyen hacia el Templo de las Inscripciones! Sube por la escalinata marcada: los vestigios no se escalan ni se rompen.", xok),
                 T("XOKNÁAY", "Arriba te esperan. Cuando piquen contra ti, suelta la luz justo a tiempo.", xok) },
-                false, () => { IrA(Paso.Cima); salud = 0.45f; foreach (var bu in buhos) bu.canta = false; });
+                false, () => { IrA(Paso.Cima); salud = 0.45f; foreach (var bu in buhos) { bu.gameObject.SetActive(true); bu.canta = false; } });
         }
     }
 
@@ -625,7 +625,7 @@ public class Capitulo1 : MonoBehaviour
     {
         jefe = true; vidas = maxVidas; cocuyos = 5; recarga = 0f; tAtaque = 3f;
         rap = new Rap[3];
-        for (int i = 0; i < 3; i++) { rap[i] = new Rap { b = buhos[i], ang = i * 2.094f }; buhos[i].canta = false; buhos[i].Posar(arena + Vector3.right * 6f); }
+        for (int i = 0; i < 3; i++) { buhos[i].gameObject.SetActive(true); rap[i] = new Rap { b = buhos[i], ang = i * 2.094f }; buhos[i].canta = false; buhos[i].Posar(arena + Vector3.right * 6f); }
     }
 
     Vector3 Anillo(Rap r) => arena + new Vector3(Mathf.Cos(r.ang) * 6.0f, Mathf.Sin(r.ang * 2f) * 0.7f, Mathf.Sin(r.ang) * 4.2f);
