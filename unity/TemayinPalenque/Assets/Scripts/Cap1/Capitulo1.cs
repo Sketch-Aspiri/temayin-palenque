@@ -227,7 +227,7 @@ public class Capitulo1 : MonoBehaviour
         paso = p; Guardar();
         tiempo = 0f; vidas = maxVidas = 3; cocuyos = 0; plantados = 0; cegados = 0; frasco = false; caracol = false; jefe = false; jefeVisto = false; siembraVisto = false;
         preguntasBien = preguntasTotal = semillasPerdidas = 0; primerSusto = primerRecarga = false;
-        fichas.Clear(); Ficha0("palenque");
+        fichas.Clear(); Ficha0("palenque"); Array.Clear(cegadoFlag, 0, 3);
         foreach (var m in monedas) if (m) m.gameObject.SetActive(false);
         if (faunaObj) faunaObj.SetActive(p >= Paso.Caracol + 0 && p > Paso.Caracol);
         if (p >= Paso.Abuela) { Ficha0("baalam"); Ficha0("fauna"); Ficha0("orquideas"); Ficha0("melipona"); }
@@ -263,6 +263,16 @@ public class Capitulo1 : MonoBehaviour
         kaab.rotation = Quaternion.LookRotation(new Vector3(1f, 0f, 0.2f));
         alux.gameObject.SetActive(p <= Paso.Alux);
         Teletransporte(p);
+    }
+
+    // los búhos nacen apagados: al empezar la búsqueda se encienden, cada uno en su primer pilar
+    void ActivarBuhos()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            var b = buhos[i]; b.gameObject.SetActive(true); perchaDe[i] = 0; cegadoFlag[i] = false;
+            b.canta = true; var q = PERCHAS[i][0]; b.Posar(Pos(q.x, q.y, 2.35f));
+        }
     }
 
     void Ficha0(string clave) { if (!fichas.Contains(clave)) fichas.Add(clave); }
@@ -537,7 +547,7 @@ public class Capitulo1 : MonoBehaviour
                 T("ALUX", "Bien dicho. Toma este frasco con cocuyos: con F sueltas su luz. Después los dejas ir, y vuelven al monte.", alux, () => { frasco = true; cocuyos = 5; luzFrasco.enabled = true; Ficha("cocuyo"); }),
                 T("ALUX", "Hay más cocuyos en los claros del monte. Cuando se acaben, pasa junto a ellos y se recargan.", alux),
                 T("XOKNÁAY", "Los búhos cantan entre el Palacio y los templos. ¡Escucha bien! Camina despacio: si corres, se asustan.", xok, () => Ficha("buho")) },
-                false, () => { IrA(Paso.Busqueda); salud = 0.15f; Aviso("Sigue el canto de los búhos", 4f); })));
+                false, () => { IrA(Paso.Busqueda); salud = 0.15f; ActivarBuhos(); Aviso("Sigue el canto de los búhos", 4f); })));
     }
 
     // ---------------- busqueda de los buhos ----------------
