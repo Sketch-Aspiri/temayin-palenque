@@ -19,7 +19,7 @@ public class Cinematica : MonoBehaviour
     public Light sol;
     public Volume posproceso;
     public Material matSombra, matOjo, matJade, matParticula;
-    public GameObject modeloNicte;        // la princesa (inactiva en la escena; la prepara Construir)
+    public GameObject modeloNicte, modeloBuho;        // la princesa (inactiva en la escena; la prepara Construir)
 
     public const float DURACION = 76f;
     public bool Activa { get; private set; }
@@ -289,6 +289,14 @@ public class Cinematica : MonoBehaviour
         // buhos mensajeros de Xibalba: sombras con ojos de fuego
         for (int i = 0; i < 6; i++)
         {
+            if (modeloBuho != null)
+            {
+                var go = Instantiate(modeloBuho, utileria); go.SetActive(true); go.name = "Buho " + (i + 1);
+                var mu = go.AddComponent<Muneco>(); mu.aleteo = 45f; mu.ritmo = 13f;
+                alas.Add((go.transform, go.transform)); buhos.Add(go.transform);
+                go.GetComponentInChildren<Light>()?.gameObject.SetActive(false);
+                continue;
+            }
             var b = new GameObject("Buho " + (i + 1)).transform; b.SetParent(utileria, false);
             Pieza(PrimitiveType.Sphere, b, matSombra, Vector3.zero, new Vector3(0.7f, 0.85f, 0.6f));
             Pieza(PrimitiveType.Sphere, b, matSombra, new Vector3(0, 0.55f, 0.05f), Vector3.one * 0.55f);
@@ -430,10 +438,13 @@ public class Cinematica : MonoBehaviour
             var p = PosBuho(i, t); var sig = PosBuho(i, t + 0.06f);
             b.position = p;
             var dir = sig - p; if (dir.sqrMagnitude > 1e-5f) b.rotation = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(-8f, 0, 0);
-            b.localScale = Vector3.one * 1.6f * S(29.5f, 31.5f, t);
-            float aleteo = Mathf.Sin(t * 13f + i) * 38f;
-            alas[i].a.localRotation = Quaternion.Euler(0, 0, -aleteo);
-            alas[i].b.localRotation = Quaternion.Euler(0, 0, aleteo);
+            b.localScale = Vector3.one * (modeloBuho != null ? 1.5f : 1.6f) * S(29.5f, 31.5f, t);
+            if (modeloBuho == null)
+            {
+                float aleteo = Mathf.Sin(t * 13f + i) * 38f;
+                alas[i].a.localRotation = Quaternion.Euler(0, 0, -aleteo);
+                alas[i].b.localRotation = Quaternion.Euler(0, 0, aleteo);
+            }
         }
 
         // estrellas: aparecen al anochecer y se apagan cuando habla Ah Puch

@@ -205,7 +205,7 @@ public static class Construir
         ["Pupila"] = (new Color(0.01f, 0.008f, 0.006f), 0.9f, 0f, null),
     };
 
-    static void Materiales(GameObject modelo, Dictionary<string, (Color c, float suave, float metal, string tex)> tabla, string CARP)
+    internal static void Materiales(GameObject modelo, Dictionary<string, (Color c, float suave, float metal, string tex)> tabla, string CARP)
     {
         if (AssetDatabase.IsValidFolder(CARP)) AssetDatabase.DeleteAsset(CARP);
         Carpetas.Asegurar(CARP);
@@ -437,6 +437,7 @@ public static class Construir
         c.matParticula = Mat.particula;
         c.modeloNicte = Nicte(ui.transform);
         ui.cinematica = c;
+        Cap1Mundo.Construir_(ui, j, cam, post, c);
     }
 
     // colores de la princesa (lineales, los mismos de scripts/06_princesa.py)
