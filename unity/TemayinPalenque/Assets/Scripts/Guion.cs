@@ -84,14 +84,14 @@ public class Guion : MonoBehaviour
                     break;
                 case "ui":
                     {
-                        var ui = FindFirstObjectByType<Interfaz>();
+                        var ui = FindAnyObjectByType<Interfaz>();
                         if (ui) ui.Abrir(a[1]);
                         yield return null;
                         break;
                     }
                 case "intro":       // intro <segundo> | intro saltar
                     {
-                        var c = FindFirstObjectByType<Cinematica>();
+                        var c = FindAnyObjectByType<Cinematica>();
                         if (c) { if (a[1] == "saltar") c.Saltar(); else c.Ir(F(a[1])); }
                         yield return null; yield return null;
                         break;

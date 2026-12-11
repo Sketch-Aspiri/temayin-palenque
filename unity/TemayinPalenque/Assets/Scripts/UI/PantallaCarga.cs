@@ -56,7 +56,7 @@ public class PantallaCarga : MonoBehaviour
 
     void Construir()
     {
-        if (FindFirstObjectByType<EventSystem>() == null) { var ev = new GameObject("EventSystem"); ev.AddComponent<EventSystem>(); ev.AddComponent<StandaloneInputModule>(); }
+        if (FindAnyObjectByType<EventSystem>() == null) { var ev = new GameObject("EventSystem"); ev.AddComponent<EventSystem>(); ev.AddComponent<StandaloneInputModule>(); }
         var lienzo = EstiloMaya.Nodo("Carga", transform);
         var cv = lienzo.gameObject.AddComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 100;
         var cs = lienzo.gameObject.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(1920, 1080); cs.matchWidthOrHeight = 0.5f;

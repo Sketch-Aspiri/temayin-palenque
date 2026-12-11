@@ -36,7 +36,7 @@ public class Tren : MonoBehaviour
 
     void Start()
     {
-        jugador = FindFirstObjectByType<TemayinControl>();
+        jugador = FindAnyObjectByType<TemayinControl>();
         z = paradaZ;
         transform.position = anterior = new Vector3(Geo.TRK_X, 0f, z);
     }

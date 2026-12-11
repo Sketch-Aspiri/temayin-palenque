@@ -71,7 +71,7 @@ public class Interfaz : MonoBehaviour
     // =====================================================================
     void Construir()
     {
-        if (FindFirstObjectByType<EventSystem>() == null) { var ev = new GameObject("EventSystem"); ev.AddComponent<EventSystem>(); ev.AddComponent<StandaloneInputModule>(); }
+        if (FindAnyObjectByType<EventSystem>() == null) { var ev = new GameObject("EventSystem"); ev.AddComponent<EventSystem>(); ev.AddComponent<StandaloneInputModule>(); }
         raiz = EstiloMaya.Nodo("Lienzo", transform);
         var cv = raiz.gameObject.AddComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 10;
         var cs = raiz.gameObject.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(1920, 1080); cs.matchWidthOrHeight = 0.5f;
@@ -257,7 +257,7 @@ public class Interfaz : MonoBehaviour
         menuTitulo[1].alPulsar = () => AbrirPagina(pagControles, "CONTROLES", menuTitulo[1]);
         menuTitulo[2].alPulsar = () => AbrirPagina(pagOpciones, "OPCIONES", menuTitulo[2]);
         menuTitulo[3].alPulsar = () => Confirmar("¿Salir del juego?", "Temayin te esperará en la selva.", Salir, menuTitulo[3]);
-        var pie = EstiloMaya.Letra(t, "Version", "Temayin Palenque  ·  v1.1", EstiloMaya.Interfaz, 16, EstiloMaya.A(EstiloMaya.Piedra, 0.45f));
+        var pie = EstiloMaya.Letra(t, "Version", "Temayin Palenque  ·  v" + Application.version, EstiloMaya.Interfaz, 16, EstiloMaya.A(EstiloMaya.Piedra, 0.45f));
         EstiloMaya.Colocar(pie.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 40), new Vector2(500, 30));
     }
 

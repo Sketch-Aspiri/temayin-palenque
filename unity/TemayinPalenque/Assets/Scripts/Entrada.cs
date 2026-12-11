@@ -23,7 +23,7 @@ public static class Entrada
         }
     }
 
-    public static bool Corriendo => Forzado ? Correr : !Juego.Bloqueado && Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+    public static bool Corriendo => Forzado ? Correr : !Juego.Bloqueado && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
 
     public static bool SaltoPulsado => saltoFrame == Time.frameCount || (!Forzado && !Juego.Bloqueado && Input.GetKeyDown(KeyCode.Space));
 }
