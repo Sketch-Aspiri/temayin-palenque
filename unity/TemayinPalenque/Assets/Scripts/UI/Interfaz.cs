@@ -17,6 +17,9 @@ public class Interfaz : MonoBehaviour
     public CamaraJugador camara;
     public Tren tren;
     public Cinematica cinematica;
+    public Capitulo1 capitulo;
+    bool enCapitulo;
+    RectTransform columnaCap;
 
     public static readonly Vector3 ESTACION = new Vector3(-53.5f, 1f, 21f);
     public static Vector3 CASCADA => new Vector3(Geo.PoolX - Geo.POOL_R - 3.5f, Geo.BaseH(Geo.PoolX - Geo.POOL_R - 3.5f, Geo.POOL_Z + 3f), Geo.POOL_Z + 3f);
@@ -45,6 +48,7 @@ public class Interfaz : MonoBehaviour
     // menus y paginas
     List<BotonMaya> menuTitulo, menuPausa, menuViaje, menuOpciones, menuConfirmar;
     BotonMaya volverControles;
+    int indiceControlesTitulo = 3;
     RectTransform pagina, pagResumen, pagViaje, pagControles, pagOpciones, pagConfirmar, panelPausa, columnaTitulo;
     Text pagTitulo, confirmarTexto, resumenNombres, resumenTexto, resumenDato;
     CanvasGroup gLogo;
@@ -248,15 +252,21 @@ public class Interfaz : MonoBehaviour
         var logo = EstiloMaya.Colocar(EstiloMaya.Nodo("Logo", t), new Vector2(0, 1), new Vector2(0, 1), new Vector2(110, -110), new Vector2(900, 330));
         PantallaCarga.Logo(logo, 132, 28);
         gLogo = logo.gameObject.AddComponent<CanvasGroup>();
-        columnaTitulo = EstiloMaya.Colocar(EstiloMaya.Nodo("Menu", t), new Vector2(0, 1), new Vector2(0, 1), new Vector2(96, -520), new Vector2(520, 400));
-        menuTitulo = Lista(columnaTitulo, Vector2.zero, 70f, new[] {
-            Boton(columnaTitulo, "COMENZAR", 470, () => IniciarIntro(true)),
-            Boton(columnaTitulo, "CONTROLES", 470, null),
-            Boton(columnaTitulo, "OPCIONES", 470, null),
-            Boton(columnaTitulo, "SALIR", 470, null) });
-        menuTitulo[1].alPulsar = () => AbrirPagina(pagControles, "CONTROLES", menuTitulo[1]);
-        menuTitulo[2].alPulsar = () => AbrirPagina(pagOpciones, "OPCIONES", menuTitulo[2]);
-        menuTitulo[3].alPulsar = () => Confirmar("¿Salir del juego?", "Temayin te esperará en la selva.", Salir, menuTitulo[3]);
+        columnaTitulo = EstiloMaya.Colocar(EstiloMaya.Nodo("Menu", t), new Vector2(0, 1), new Vector2(0, 1), new Vector2(96, -470), new Vector2(520, 460));
+        bool hay = Capitulo1.HayAvance;
+        var botones = new List<BotonMaya>();
+        botones.Add(Boton(columnaTitulo, "CAPÍTULO 1", 470, () => { Capitulo1.Borrar(); IniciarIntro(true, Capitulo1.Paso.Despertar, true); }));
+        if (hay) botones.Add(Boton(columnaTitulo, "CONTINUAR", 470, () => IniciarCapituloGuardado()));
+        botones.Add(Boton(columnaTitulo, "RECORRIDO LIBRE", 470, () => IniciarIntro(true)));
+        botones.Add(Boton(columnaTitulo, "CONTROLES", 470, null));
+        botones.Add(Boton(columnaTitulo, "OPCIONES", 470, null));
+        botones.Add(Boton(columnaTitulo, "SALIR", 470, null));
+        menuTitulo = Lista(columnaTitulo, Vector2.zero, 66f, botones.ToArray());
+        int ic = botones.Count - 3;
+        menuTitulo[ic].alPulsar = () => AbrirPagina(pagControles, "CONTROLES", menuTitulo[ic]);
+        menuTitulo[ic + 1].alPulsar = () => AbrirPagina(pagOpciones, "OPCIONES", menuTitulo[ic + 1]);
+        menuTitulo[ic + 2].alPulsar = () => Confirmar("¿Salir del juego?", "Temayin te esperará en la selva.", Salir, menuTitulo[ic + 2]);
+        indiceControlesTitulo = ic;
         var pie = EstiloMaya.Letra(t, "Version", "Temayin Palenque  ·  v" + Application.version, EstiloMaya.Interfaz, 16, EstiloMaya.A(EstiloMaya.Piedra, 0.45f));
         EstiloMaya.Colocar(pie.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 40), new Vector2(500, 30));
     }
@@ -292,7 +302,7 @@ public class Interfaz : MonoBehaviour
         menuPausa[1].alPulsar = () => AbrirPagina(pagViaje, "VIAJE RÁPIDO", menuPausa[1]);
         menuPausa[2].alPulsar = () => AbrirPagina(pagControles, "CONTROLES", menuPausa[2]);
         menuPausa[3].alPulsar = () => AbrirPagina(pagOpciones, "OPCIONES", menuPausa[3]);
-        menuPausa[4].alPulsar = () => Confirmar("¿Volver al menú principal?", "Las monedas reunidas en esta partida se perderán.", IrAlMenu, menuPausa[4]);
+        menuPausa[4].alPulsar = () => Confirmar("¿Volver al menú principal?", enCapitulo ? "Tu avance del capítulo queda guardado; CONTINUAR te devuelve a la última escena." : "Las monedas reunidas en esta partida se perderán.", IrAlMenu, menuPausa[4]);
         menuPausa[5].alPulsar = () => Confirmar("¿Salir del juego?", "Las monedas reunidas en esta partida se perderán.", Salir, menuPausa[5]);
         var pie = EstiloMaya.Letra(panelPausa, "Pie", "TEMAYIN  ·  SELVA DE PALENQUE", EstiloMaya.Titulo, 15, EstiloMaya.A(EstiloMaya.Piedra, 0.45f), TextAnchor.MiddleCenter);
         pie.rectTransform.anchorMin = new Vector2(0, 0); pie.rectTransform.anchorMax = new Vector2(1, 0); pie.rectTransform.pivot = new Vector2(0.5f, 0);
@@ -348,17 +358,20 @@ public class Interfaz : MonoBehaviour
             (new[] { "CLIC + ARRASTRAR" }, "Girar la cámara"),
             (new[] { "Q", "E" }, "Girar la cámara con el teclado"),
             (new[] { "RUEDA" }, "Acercar o alejar la cámara"),
+            (new[] { "F" }, "Hablar, sembrar, soltar luz de cocuyos  (Capítulo 1)"),
+            (new[] { "C" }, "Soplar el caracol de viento"),
+            (new[] { "J" }, "Códice de la selva"),
             (new[] { "ESC" }, "Pausa, opciones y viaje rápido") };
         for (int i = 0; i < filas.Length; i++)
         {
-            var fila = EstiloMaya.Colocar(EstiloMaya.Nodo("Fila", pagControles), new Vector2(0, 1), new Vector2(0, 1), new Vector2(56, -10 - i * 62), new Vector2(1000, 50));
+            var fila = EstiloMaya.Colocar(EstiloMaya.Nodo("Fila", pagControles), new Vector2(0, 1), new Vector2(0, 1), new Vector2(56, -4 - i * 52), new Vector2(1000, 46));
             float x = 0f;
             foreach (var k in filas[i].teclas) { var tk = Tecla(fila, k, new Vector2(x, 0), 46, 19); x += tk.sizeDelta.x + 8f; }
             var d = EstiloMaya.Letra(fila, "Que", filas[i].que, EstiloMaya.Texto, 27, EstiloMaya.Piedra);
             EstiloMaya.Colocar(d.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(300, 0), new Vector2(700, 46));
         }
         var vc = Boton(pagControles, "VOLVER", 700, Volver);
-        volverControles = Lista(pagControles, new Vector2(40, -10 - filas.Length * 62 - 16), 68f, new[] { vc })[0];
+        volverControles = Lista(pagControles, new Vector2(40, -4 - filas.Length * 52 - 8), 68f, new[] { vc })[0];
 
         // opciones
         pagOpciones = Hoja("Opciones");
@@ -418,9 +431,14 @@ public class Interfaz : MonoBehaviour
     }
 
     /// <summary>Al pulsar COMENZAR: cinematica de la historia y despues el juego.</summary>
-    void IniciarIntro(bool conTransicion)
+    void IniciarIntro(bool conTransicion) => IniciarIntro(conTransicion, null, false);
+
+    Capitulo1.Paso? alTerminarCap; bool capNuevo;
+
+    void IniciarIntro(bool conTransicion, Capitulo1.Paso? cap, bool nuevo)
     {
-        if (cinematica == null) { EmpezarJuego(true); return; }
+        alTerminarCap = cap; capNuevo = nuevo;
+        if (cinematica == null) { TerminaIntro(); return; }
         modo = Modo.Intro; Juego.Bloqueado = true;
         Mostrar(gTitulo, false); Mostrar(gNav, false); Mostrar(gHud, false);
         CerrarPagina();
@@ -432,7 +450,45 @@ public class Interfaz : MonoBehaviour
     {
         if (conTransicion) yield return Fundir(0f, 1f, 0.6f);
         negro.color = Color.clear;
-        cinematica.Iniciar(() => EmpezarJuego(true));
+        cinematica.Iniciar(TerminaIntro);
+    }
+
+    void TerminaIntro()
+    {
+        enCapitulo = alTerminarCap.HasValue;
+        EmpezarJuego(true);
+        if (enCapitulo) { PrepararHudCapitulo(); capitulo.Empezar(alTerminarCap.Value, capNuevo); }
+    }
+
+    void IniciarCapituloGuardado()
+    {
+        modo = Modo.Intro; Juego.Bloqueado = true;
+        Mostrar(gTitulo, false); Mostrar(gNav, false); Mostrar(gHud, false);
+        CerrarPagina();
+        EventSystem.current?.SetSelectedGameObject(null);
+        alTerminarCap = (Capitulo1.Paso)Mathf.Min(PlayerPrefs.GetInt(Capitulo1.PREF), (int)Capitulo1.Paso.Chuy); capNuevo = false;
+        StartCoroutine(ContinuarC());
+    }
+
+    IEnumerator ContinuarC()
+    {
+        yield return Fundir(0f, 1f, 0.6f);
+        TerminaIntro();
+        yield return Fundir(1f, 0f, 0.8f);
+    }
+
+    void PrepararHudCapitulo()
+    {
+        widgetMonedas.gameObject.SetActive(!enCapitulo); widgetTren.gameObject.SetActive(!enCapitulo);
+    }
+
+    /// <summary>Al terminar el capitulo: sigue la exploracion libre con monedas y tren.</summary>
+    public void SeguirLibre() { enCapitulo = false; PrepararHudCapitulo(); }
+
+    /// <summary>Prueba automatica: arranca el capitulo sin pasar por el titulo.</summary>
+    public void EmpezarCapitulo(Capitulo1.Paso p, bool nuevo)
+    {
+        enCapitulo = true; EmpezarJuego(false); PrepararHudCapitulo(); capitulo.Empezar(p, nuevo);
     }
 
     void EmpezarJuego(bool conTransicion)
@@ -446,7 +502,7 @@ public class Interfaz : MonoBehaviour
         if (!conTransicion) { negro.color = Color.clear; return; }
         tiempoEsc = 0f;
         zona = ""; zonaCandidata = ""; zonaMostrada.Clear();
-        Anunciar("SELVA DE PALENQUE", "Chiapas, México  ·  Busca las monedas de oro", false);
+        if (!enCapitulo) Anunciar("SELVA DE PALENQUE", "Chiapas, México  ·  Busca las monedas de oro", false);
         zona = Zona(); zonaMostrada[zona] = Time.unscaledTime;
     }
 
@@ -487,7 +543,7 @@ public class Interfaz : MonoBehaviour
         yield return Fundir(1f, 0f, 0.6f);
     }
 
-    void IrAlMenu() => StartCoroutine(IrAlMenuC());
+    public void IrAlMenu() => StartCoroutine(IrAlMenuC());
 
     IEnumerator IrAlMenuC()
     {
@@ -676,6 +732,7 @@ public class Interfaz : MonoBehaviour
                 break;
             case Modo.Juego:
                 if (Juego.EnPrueba) break;
+                if (enCapitulo && capitulo.Activo && capitulo.Ocupado) { tiempoJuego += Time.deltaTime; break; }
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) { Pausar(); break; }
                 tiempoJuego += Time.deltaTime;
                 break;
@@ -752,14 +809,14 @@ public class Interfaz : MonoBehaviour
             {
                 zonaMostrada[z] = Time.unscaledTime;
                 var (t, s) = NombreZona(z);
-                if (banners.Count < 2) Anunciar(t, s, false);
+                if (banners.Count < 2 && !(enCapitulo && capitulo.Ocupado)) Anunciar(t, s, false);
             }
         }
     }
 
     void OnApplicationFocus(bool foco)
     {
-        if (!foco && modo == Modo.Juego && !Juego.EnPrueba) Pausar();
+        if (!foco && modo == Modo.Juego && !Juego.EnPrueba && !(enCapitulo && capitulo.Activo && capitulo.Ocupado)) Pausar();
     }
 
     void OnDestroy()
@@ -776,7 +833,7 @@ public class Interfaz : MonoBehaviour
             case "titulo": EntrarTitulo(false); negro.color = Color.clear; StopAllCoroutines(); bannerActivo = false; break;
             case "juego": EmpezarJuego(false); Time.timeScale = 1f; AudioListener.pause = false; break;
             case "continuar": Continuar(); break;
-            case "titulo_controles": AbrirPagina(pagControles, "CONTROLES", menuTitulo[1]); break;
+            case "titulo_controles": AbrirPagina(pagControles, "CONTROLES", menuTitulo[indiceControlesTitulo]); break;
             case "pausa": Pausar(); break;
             case "controles": if (modo != Modo.Pausa) Pausar(); AbrirPagina(pagControles, "CONTROLES", menuPausa[2]); break;
             case "opciones": if (modo != Modo.Pausa) Pausar(); AbrirPagina(pagOpciones, "OPCIONES", menuPausa[3]); break;

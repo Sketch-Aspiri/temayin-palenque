@@ -96,10 +96,12 @@ public class Guion : MonoBehaviour
                         yield return null; yield return null;
                         break;
                     }
+                case "cap": { var c = FindAnyObjectByType<Capitulo1>(); if (c) c.Prueba(a); yield return null; break; }
+                case "capestado": { var c = FindAnyObjectByType<Capitulo1>(); if (c) { var ln = c.Estado; log.AppendLine("{\"cap\":\"" + a[1] + "\",\"estado\":\"" + ln + "\"}"); File.WriteAllText(Path.Combine(salida, "resultado.jsonl"), log.ToString()); } break; }
                 case "log": Registrar(a[1]); break;
                 case "salir":
                     Registrar("fin");
-                    yield return new WaitForSeconds(0.5f);
+                    yield return new WaitForSecondsRealtime(0.5f);
                     Application.Quit(); yield break;
             }
         }
